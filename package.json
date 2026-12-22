@@ -1,0 +1,13 @@
+{
+  "name": "alaman-baige",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Alaman Baige multiplayer horse-racing party game prototype",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}
