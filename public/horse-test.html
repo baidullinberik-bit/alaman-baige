@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>АЛАМАН БӘЙГЕ — 3D ТҰЛПАР</title>
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #17120c;
+  color: #f5d477;
+  font-family: Arial, sans-serif;
+}
+#info {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 2;
+  background: #17120cdd;
+  padding: 14px 20px;
+  border: 1px solid #d6a63e;
+  border-radius: 10px;
+}
+</style>
+</head>
+<body>
+<div id="info">🐎 АЛАМАН БӘЙГЕ — 3D ТҰЛПАР</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x292016);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 1000);
+camera.position.set(4, 2.5, 6);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x665033, 2));
+
+const light = new THREE.DirectionalLight(0xffffff, 3);
+light.position.set(4, 8, 5);
+scene.add(light);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({color:0x51402b})
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.05;
+scene.add(ground);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1, 0);
+controls.update();
+
+let mixer;
+const clock = new THREE.Clock();
+
+new GLTFLoader().load(
+  '/assets/friesian-horse.glb',
+  gltf => {
+    const horse = gltf.scene;
+    scene.add(horse);
+
+    const box = new THREE.Box3().setFromObject(horse);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    horse.position.sub(center);
+
+    const maxSize = Math.max(size.x, size.y, size.z);
+    horse.scale.setScalar(3 / maxSize);
+    horse.position.y = 0;
+
+    if (gltf.animations.length) {
+      mixer = new THREE.AnimationMixer(horse);
+      const gallop = gltf.animations.find(a =>
+        /gallop|run|walk/i.test(a.name)
+      ) || gltf.animations[0];
+      mixer.clipAction(gallop).play();
+    } else {
+      document.getElementById('info').textContent =
+        'Тұлпар жүктелді. Анимация табылмады.';
+    }
+  },
+  undefined,
+  error => {
+    document.getElementById('info').textContent =
+      '3D модель жүктелмеді. Файл жолын тексеріңіз.';
+    console.error(error);
+  }
+);
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (mixer) mixer.update(clock.getDelta());
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
